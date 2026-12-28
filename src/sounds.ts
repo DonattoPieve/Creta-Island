@@ -19,24 +19,6 @@ export type Sound = keyof typeof KIT;
 
 let ctx: AudioContext | null = null;
 
-// Sons de arquivo (public/sounds): decodificados uma vez só.
-const files = new Map<string, Promise<AudioBuffer>>();
-function sample(url: string, rate = 1, volume = 1) {
-  ctx ??= new AudioContext();
-  void ctx.resume();
-  const c = ctx;
-  if (!files.has(url)) files.set(url, fetch(url).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)));
-  files.get(url)!.then((buf) => {
-    const src = c.createBufferSource();
-    const g = c.createGain();
-    src.buffer = buf;
-    src.playbackRate.value = rate;
-    g.gain.value = volume;
-    src.connect(g).connect(c.destination);
-    src.start();
-  });
-}
-
 /** Pop seco de abrir/fechar: um "tóc" curtinho de bolha, sem eco.
  *  Abrir: o tom sobe rápido e fica mais agudo. Fechar: desce e fica mais grave. Só o seno, sem ruído. */
 function pop(opening: boolean) {
@@ -81,12 +63,10 @@ function tab() {
   o.stop(t + 0.04);
 }
 
-export function play(name: Sound | "pop" | "popPage" | "pageOpen" | "pageClose" | "tab") {
+export function play(name: Sound | "pageOpen" | "pageClose" | "tab") {
   if (!sound.on) return;
   if (name === "pageOpen" || name === "pageClose") return pop(name === "pageOpen");
   if (name === "tab") return tab();
-  if (name === "pop") return sample("/sounds/pop.mp3", 1, 0.8); // a ilha abre
-  if (name === "popPage") return sample("/sounds/pop.mp3", 1.35, 0.45); // troca de tela: mais agudo e baixo
   ctx ??= new AudioContext();
   void ctx.resume();
   const t0 = ctx.currentTime;
