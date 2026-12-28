@@ -56,3 +56,7 @@ src-tauri/src/
   convert.rs          Pandoc / LibreOffice / pdftotext
   chat.rs             claude -p
 ```
+
+## Licença
+
+[MIT](LICENSE)
