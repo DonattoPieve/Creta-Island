@@ -1,6 +1,6 @@
 [package]
 name = "creta"
-version = "0.1.0"
+version = "0.1.1"
 description = "Creta: uma Dynamic Island para o Windows"
 authors = ["Donatto"]
 edition = "2024"

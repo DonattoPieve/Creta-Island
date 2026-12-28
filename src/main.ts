@@ -24,7 +24,7 @@ const prefs = {
   musicPill: true,
   chatTools: true,
   sound: true,
-  pet: true, // mascote dragãozinho no lugar dos olhinhos
+  pet: true, // mascote serpente do mar no lugar dos olhinhos
   ics: "", // endereço secreto iCal do Google Agenda
   ...JSON.parse(localStorage.getItem("creta") ?? "{}"),
 };
@@ -272,22 +272,24 @@ function compact(): [string, string, string] {
 }
 
 const EYES_ONLY = '<span class="eyes"><i></i><i></i></span>';
-// Dragãozinho roxo original da Creta: bate as asinhas, pisca e reage ao que a ilha está fazendo.
-const PET = `<svg class="pet" viewBox="0 0 32 30" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4a5ff"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><g class="pb">
-<path class="pw pwl" d="M8.5 15.5L2 10.5l1.4 5.3-1.8 1.3 3.6.6z" fill="#6d28d9"/>
-<path class="pw pwr" d="M23.5 15.5L30 10.5l-1.4 5.3 1.8 1.3-3.6.6z" fill="#6d28d9"/>
-<path d="M22.5 23q5 .5 5.8-3.5" stroke="#7c3aed" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M27.3 17.6l2.6.9-1.4 2.6z" fill="#fbbf24"/>
-<path d="M11.2 9.6l.9-4 2 3.2zM20.8 9.6l-.9-4-2 3.2z" fill="#fde68a"/>
-<ellipse cx="16" cy="17.5" rx="9" ry="8.6" fill="url(#pg)"/>
-<ellipse cx="16" cy="21.4" rx="5" ry="4" fill="#efe4ff"/>
-<ellipse cx="12" cy="26" rx="2.2" ry="1.3" fill="#7c3aed"/><ellipse cx="20" cy="26" rx="2.2" ry="1.3" fill="#7c3aed"/>
-<g class="peye"><ellipse cx="12.6" cy="15.2" rx="1.8" ry="2.3" fill="#1b1033"/><ellipse cx="19.4" cy="15.2" rx="1.8" ry="2.3" fill="#1b1033"/><circle cx="13.1" cy="14.4" r=".65" fill="#fff"/><circle cx="19.9" cy="14.4" r=".65" fill="#fff"/></g>
-<circle cx="9.8" cy="18.2" r="1.2" fill="#ff8fc7" opacity=".55"/><circle cx="22.2" cy="18.2" r="1.2" fill="#ff8fc7" opacity=".55"/>
-<circle cx="15.2" cy="17.6" r=".35" fill="#4c1d95"/><circle cx="16.8" cy="17.6" r=".35" fill="#4c1d95"/>
-<path class="pm" d="M14.4 19.2q1.6 1.2 3.2 0" stroke="#1b1033" stroke-width=".9" fill="none" stroke-linecap="round"/>
-<ellipse class="po" cx="16" cy="19.7" rx="1.2" ry="1.4" fill="#1b1033"/></g>
-<text class="pex" x="26" y="8">!</text><text class="pnote" x="25" y="9">♪</text></svg>`;
-/** Mascote: o dragãozinho (com humor do momento) ou os olhinhos. */
+// Serpente do mar original da Creta: mexe as barbatanas, pisca e reage ao que a ilha está fazendo.
+// O pescoço e o corpo ficam parados e a onda cobre a base; mexem a cabeça (.pb), a cauda (.pt) e a água (.pa).
+const PET = `<svg class="pet" viewBox="-1.5 -2.8 35.5 30.8" aria-hidden="true">
+<path d="M19.5 26q0-8.6 3.9-8.6T27.3 26" stroke="#0f9d8c" stroke-width="4.2" fill="none"/><path d="M22 16.5l1.4-2.7 1.4 2.7z" fill="#a855f7"/>
+<path d="M29.5 26q-.3-3.5 1-5.5" stroke="#0f9d8c" stroke-width="2.8" fill="none"/><path class="pt" d="M30.5 21.8q-3.2-1.9-2.9-5.4 2.2.4 3.1 2 1.1-1.7 3.3-2 0 3.8-3.5 5.4z" fill="#a855f7"/>
+<path d="M11.5 15v11.2" stroke="#2dd4bf" stroke-width="7.8"/><path d="M11.5 18v8.2" stroke="#d5fbf3" stroke-width="3.8"/>
+<g class="pb"><path class="pw pwl" d="M4 8.8L-1.3 6q.6 2.3 1.7 3.4-1.7.6-2.3 1.8 1.5 1 3 1-.8 1.3-.6 2.6 2.7 0 4.5-2.2z" fill="#a855f7"/>
+<path class="pw pwr" d="M19 8.8L24.3 6q-.6 2.3-1.7 3.4 1.7.6 2.3 1.8-1.5 1-3 1 .8 1.3.6 2.6-2.7 0-4.5-2.2z" fill="#a855f7"/>
+<path d="M7.8 4L8.6-.7l2 2.1.9-2.9.9 2.9 2-2.1.8 4.7z" fill="#a855f7"/>
+<path d="M11.5 1.8c5.9 0 8.7 3.6 8.7 8.8s-3.3 8.9-8.7 8.9-8.7-3.7-8.7-8.9 2.8-8.8 8.7-8.8z" fill="#2dd4bf"/>
+<g class="peye"><ellipse cx="7.6" cy="10.8" rx="2.1" ry="2.7" fill="#1b1033"/><ellipse cx="15.4" cy="10.8" rx="2.1" ry="2.7" fill="#1b1033"/><circle cx="8.3" cy="9.8" r=".85" fill="#fff"/><circle cx="16.1" cy="9.8" r=".85" fill="#fff"/></g>
+<path class="ps" d="M5.6 11.5q2-2.7 4 0M13.4 11.5q2-2.7 4 0" stroke="#1b1033" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<circle cx="5.5" cy="15" r="1.15" fill="#ff9ecb"/><circle cx="17.5" cy="15" r="1.15" fill="#ff9ecb"/>
+<path class="pm" d="M9.7 15.2q1.8 1.5 3.6 0" stroke="#1b1033" stroke-width="1" fill="none" stroke-linecap="round"/>
+<ellipse class="po" cx="11.5" cy="15.9" rx="1.4" ry="1.6" fill="#1b1033"/></g>
+<path class="pa" d="M2 26.2q2.3-2 4.7 0t4.7 0 4.7 0 4.7 0 4.7 0 4.7 0" stroke="#38bdf8" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text class="pex" x="28" y="7">!</text><text class="pnote" x="26" y="8">♪</text></svg>`;
+/** Mascote: a serpente do mar (com humor do momento) ou os olhinhos. */
 function eyes() {
   if (!prefs.pet) return EYES_ONLY;
   const mood = S.claude.length || dueRem() ? "alert" : S.drag ? "wow" : playing() ? "sing" : "";
@@ -852,7 +854,7 @@ function settingsView() {
     case "Geral":
       body =
         group(
-          row("Mascote dragãozinho", toggle(prefs.pet, "pref:pet"), "no lugar dos olhinhos") +
+          row("Mascote serpente do mar", toggle(prefs.pet, "pref:pet"), "no lugar dos olhinhos") +
             row("Iniciar com o Windows", import.meta.env.DEV ? '<span class="muted sm">só no app instalado</span>' : toggle(S.autostart, "autostart")) +
             row("Esconder em tela cheia e jogos", '<span class="muted sm">sempre</span>'),
         ) +

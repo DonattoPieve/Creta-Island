@@ -403,7 +403,7 @@ button {
 .tile:hover .tx { display: grid; }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 
-/* ---------- mascote dragãozinho ---------- */
+/* ---------- mascote serpente do mar ---------- */
 .pet { height: 24px; width: auto; flex-shrink: 0; overflow: visible; }
 #island.pill .pet { height: 26px; }
 #island.peek .pet { height: 30px; }
@@ -412,21 +412,27 @@ button {
 .pet * { transform-box: fill-box; transform-origin: center; }
 .pet .pb { animation: pbob 3.2s ease-in-out infinite; }
 .pet .peye { animation: blink 5s infinite; }
-.pet .po, .pet .pex, .pet .pnote { display: none; }
+.pet .po, .pet .ps, .pet .pex, .pet .pnote { display: none; }
 .pet text { font: 700 9px sans-serif; fill: #BF5AF2; }
 /* alerta (pedido do Claude, lembrete): boca aberta, "!" e pulinho */
 .pet.alert .pm, .pet.wow .pm { display: none; }
 .pet.alert .po, .pet.wow .po, .pet.alert .pex { display: inline; }
 .pet.alert .pb { animation: pjump 0.6s ease-in-out infinite; }
 .pet.alert .pex { animation: pjump 0.6s ease-in-out infinite; fill: #ff9f0a; }
-/* música: balança no ritmo e solta notinhas */
+/* música: balança no ritmo de olhos fechados e solta notinhas */
+.pet.sing .peye, .pet.sing .pm { display: none; }
+.pet.sing .ps, .pet.sing .po { display: inline; }
 .pet.sing .pb { animation: psway 0.9s ease-in-out infinite alternate; }
 .pet.sing .pnote { display: inline; animation: pnote 1.8s ease-out infinite; }
 @keyframes pbob { 50% { transform: translateY(-1.2px); } }
 @keyframes pjump { 50% { transform: translateY(-1.6px); } }
 @keyframes psway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 @keyframes pnote { from { transform: translate(0, 2px); opacity: 0; } 30% { opacity: 1; } to { transform: translate(3px, -6px); opacity: 0; } }
-/* asinhas batendo (mais rápido quando está agitado) */
+/* água ondulando e cauda abanando */
+.pet .pa { animation: pwave 2.4s ease-in-out infinite alternate; }
+.pet .pt { transform-origin: bottom center; animation: psway 1.6s ease-in-out infinite alternate; }
+@keyframes pwave { from { transform: translateX(-0.8px); } to { transform: translateX(0.8px); } }
+/* barbatanas batendo (mais rápido quando está agitada) */
 .pet .pwl { transform-origin: right center; animation: pflapl 1.6s ease-in-out infinite; }
 .pet .pwr { transform-origin: left center; animation: pflapr 1.6s ease-in-out infinite; }
 .pet.alert .pw, .pet.sing .pw { animation-duration: 0.45s; }

@@ -4,7 +4,7 @@ Fonte da verdade do visual e do comportamento. Mudou algo aqui de propósito? At
 
 ## Identidade
 - Ilha preta no topo central da tela principal, no estilo do Bugio: discreta, compacta, rápida.
-- Mascote: **dragãozinho roxo original** (chifres dourados, barriga clara, asinhas). Humores: normal (flutua, pisca, asas lentas), `alert` (pulinhos + "!", asas rápidas), `sing` (balança + notas), `wow` (boca aberta). Pode ser trocado pelos "olhinhos roxos" nos Ajustes.
+- Mascote: **serpente do mar verde-água original** (`#2dd4bf`, barbatanas e crista roxas `#a855f7`, corpo saindo da água). Humores: normal (cabeça flutua, pisca, barbatanas lentas, água ondula), `alert` (pulinhos + "!", barbatanas rápidas), `sing` (balança de olhos fechados + notas), `wow` (boca aberta). Pode ser trocada pelos "olhinhos roxos" nos Ajustes.
 - Nada copiado de outros produtos (sons, personagens, ícones): sempre original.
 
 ## Cores
@@ -13,7 +13,8 @@ Fonte da verdade do visual e do comportamento. Mudou algo aqui de propósito? At
 | Fundo da ilha | `#000` |
 | Superfícies (botões, campos, cartões) | `#1c1c1e`, hover `#2c2c2e`, borda `#222326` |
 | Texto principal / secundário / apagado | `#fff` / `#c7c7cc` / `#8e8e93` |
-| Destaque da marca (mascote, seleção) | roxo `#BF5AF2` / `#8b5cf6` |
+| Destaque da marca (seleção, nota musical do mascote) | roxo `#BF5AF2` / `#8b5cf6` |
+| Mascote | verde-água `#2dd4bf`, corpo ao fundo `#0f9d8c`, barriga `#d5fbf3`, barbatanas `#a855f7`, água `#38bdf8`, bochechas `#ff9ecb`, olhos `#1b1033` |
 | Sucesso, CPU/RAM, ok | verde `#30d158` |
 | Aviso, luz noturna, alerta | laranja `#ff9f0a` |
 | Erro, hoje no calendário, linha "agora" | vermelho `#ff375f` / `#ff453a` |
