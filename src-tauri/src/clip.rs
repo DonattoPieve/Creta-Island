@@ -46,14 +46,22 @@ unsafe fn is_private() -> bool {
     }
 }
 
-fn read() -> Option<String> {
+/// Outro programa está com a área aberta: vale tentar de novo.
+#[derive(Debug, PartialEq)]
+struct Busy;
+
+/// `Ok(None)`: nada a guardar (não é texto ou é privado).
+fn read() -> Result<Option<String>, Busy> {
     unsafe {
-        if IsClipboardFormatAvailable(CF_UNICODETEXT) == 0 || OpenClipboard(null_mut()) == 0 {
-            return None;
+        if IsClipboardFormatAvailable(CF_UNICODETEXT) == 0 {
+            return Ok(None);
+        }
+        if OpenClipboard(null_mut()) == 0 {
+            return Err(Busy);
         }
         if is_private() {
             CloseClipboard();
-            return None;
+            return Ok(None);
         }
         let mut out = None;
         let h = GetClipboardData(CF_UNICODETEXT);
@@ -69,7 +77,7 @@ fn read() -> Option<String> {
             }
         }
         CloseClipboard();
-        out
+        Ok(out)
     }
 }
 
@@ -105,8 +113,9 @@ pub fn start(app: AppHandle) {
             std::thread::sleep(Duration::from_millis(500));
             let n = unsafe { GetClipboardSequenceNumber() };
             if n != seq {
+                let Ok(text) = read() else { continue }; // ocupada: seq fica como está e o próximo tique tenta de novo
                 seq = n;
-                if let Some(t) = read().filter(|t| !t.trim().is_empty()) {
+                if let Some(t) = text.filter(|t| !t.trim().is_empty()) {
                     let _ = app.emit("clip", t);
                 }
             }
@@ -125,6 +134,8 @@ mod tests {
         fn CreateWindowStationW(name: *const u16, flags: u32, access: u32, sa: *const c_void) -> *mut c_void;
         fn SetProcessWindowStation(h: *mut c_void) -> i32;
         fn GetProcessWindowStation() -> *mut c_void;
+        fn CreateDesktopW(name: *const u16, dev: *const u16, mode: *const c_void, flags: u32, access: u32, sa: *const c_void) -> *mut c_void;
+        fn SetThreadDesktop(h: *mut c_void) -> i32;
     }
 
     /// Cada window station tem a sua área de transferência: o teste nunca toca na do usuário.
@@ -135,6 +146,18 @@ mod tests {
             let h = CreateWindowStationW(std::ptr::null(), 0, 0x37F, std::ptr::null()); // WINSTA_ALL_ACCESS
             assert!(!h.is_null() && h != real, "sem window station própria");
             assert!(SetProcessWindowStation(h) != 0 && GetProcessWindowStation() == h, "não isolou");
+        }
+    }
+
+    /// Janela invisível na window station isolada (chamar depois de `isolate`): só uma janela dona barra as outras aberturas.
+    fn window() -> *mut c_void {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{CreateWindowExW, HWND_MESSAGE};
+        unsafe {
+            let d = CreateDesktopW(w!("creta-teste"), std::ptr::null(), std::ptr::null(), 0, 0x1FF, std::ptr::null());
+            assert!(!d.is_null() && SetThreadDesktop(d) != 0, "sem desktop próprio");
+            let h = CreateWindowExW(0, w!("STATIC"), w!(""), 0, 0, 0, 0, 0, HWND_MESSAGE, null_mut(), null_mut(), std::ptr::null());
+            assert!(!h.is_null(), "sem janela");
+            h
         }
     }
 
@@ -167,11 +190,17 @@ mod tests {
         ];
         for (nome, marca, dados, lido) in casos {
             copy(Some((marca, dados)));
-            assert_eq!(read().is_some(), lido, "{nome}");
+            assert_eq!(read().unwrap().is_some(), lido, "{nome}");
             // Sem janela dona, o Windows deixa abrir de novo; só o fechar acusa que ficou aberta.
             assert_eq!(unsafe { CloseClipboard() }, 0, "área ficou aberta depois de {nome}");
             copy(None);
-            assert_eq!(read().as_deref(), Some("x"), "texto comum depois de {nome}");
+            assert_eq!(read(), Ok(Some("x".into())), "texto comum depois de {nome}");
         }
+        // Aberta por uma janela: ocupada, e não "nada a guardar"; ao liberar, a mesma cópia é lida.
+        let dona = window();
+        assert_ne!(unsafe { OpenClipboard(dona) }, 0);
+        assert_eq!(read(), Err(Busy));
+        assert_ne!(unsafe { CloseClipboard() }, 0);
+        assert_eq!(read(), Ok(Some("x".into())), "depois de liberar");
     }
 }

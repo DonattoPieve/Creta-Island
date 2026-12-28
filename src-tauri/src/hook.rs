@@ -15,10 +15,12 @@ fn hook_exe() -> Result<PathBuf, String> {
     Ok(exe.with_file_name(name))
 }
 
+fn is_creta(hook: &Value) -> bool {
+    hook["command"].as_str().is_some_and(|c| c.contains("creta-hook"))
+}
+
 fn is_ours(entry: &Value) -> bool {
-    entry["hooks"]
-        .as_array()
-        .is_some_and(|hs| hs.iter().any(|h| h["command"].as_str().is_some_and(|c| c.contains("creta-hook"))))
+    entry["hooks"].as_array().is_some_and(|hs| hs.iter().any(is_creta))
 }
 
 #[tauri::command]
@@ -59,7 +61,13 @@ fn update(path: &Path, exe: Option<&Path>) -> Result<(), String> {
     let list = hooks.entry("PermissionRequest").or_insert_with(|| json!([]));
     let list = list.as_array_mut().ok_or("settings.json inválido: \"PermissionRequest\" não é uma lista")?;
 
-    list.retain(|e| !is_ours(e));
+    // O usuário pode ter juntado outro hook na mesma entrada: ela só sai se ficou vazia por nossa causa.
+    list.retain_mut(|e| {
+        let Some(hs) = e.get_mut("hooks").and_then(Value::as_array_mut) else { return true };
+        let before = hs.len();
+        hs.retain(|h| !is_creta(h));
+        hs.len() == before || !hs.is_empty()
+    });
     if let Some(exe) = exe {
         list.push(json!({
             "matcher": "*",
@@ -162,6 +170,31 @@ mod tests {
         // A cópia é a do estado original, não a da última gravação.
         assert_eq!(std::fs::read_to_string(d.0.join("settings.json.creta-bak")).unwrap(), bytes);
         assert_eq!(std::fs::read_dir(&d.0).unwrap().count(), 2); // sem temporário esquecido
+    }
+
+    #[test]
+    fn outro_hook_na_mesma_entrada_sobrevive() {
+        let d = Dir::new("junto");
+        let p = d.file();
+        let cmd = |c: &str| json!({ "type": "command", "command": c });
+        let entry = |hooks: Value| json!({ "matcher": "*", "hooks": hooks });
+        let orig = json!({ "hooks": { "PermissionRequest": [
+            entry(json!([cmd("a"), cmd(EXE), cmd("b")])),
+            entry(json!([])), // já estava vazia: não é nossa para tirar
+            entry(json!([cmd("c")])),
+        ] } });
+        let limpo = [entry(json!([cmd("a"), cmd("b")])), entry(json!([])), entry(json!([cmd("c")]))];
+
+        std::fs::write(&p, orig.to_string()).unwrap();
+        update(&p, Some(Path::new(EXE))).unwrap();
+        let v = read(&p);
+        let list = v["hooks"]["PermissionRequest"].as_array().unwrap();
+        assert_eq!(list[..3], limpo);
+        assert!(list.len() == 4 && is_ours(&list[3]));
+
+        std::fs::write(&p, orig.to_string()).unwrap(); // remover direto do estado misturado
+        update(&p, None).unwrap();
+        assert_eq!(read(&p)["hooks"]["PermissionRequest"], json!(limpo));
     }
 
     #[test]

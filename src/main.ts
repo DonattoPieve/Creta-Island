@@ -200,10 +200,10 @@ function render() {
   const tint = cls === "compact" && playing() && prefs.musicPill && S.media?.cover ? coverColor(S.media.cover) : "";
   island.style.background = tint ? `color-mix(in srgb, ${tint} 45%, #000)` : "";
   island.style.width = width;
-  const busy = document.activeElement?.tagName === "SELECT" || (document.activeElement as HTMLInputElement | null)?.type === "range";
+  const busy = document.activeElement?.tagName === "SELECT" || !!island.querySelector("input[type=range]:active"); // range: só enquanto arrasta
   if (html !== island.dataset.html && !busy) {
     const focused = document.activeElement?.id;
-    const kept = [...island.querySelectorAll<HTMLInputElement>("input[id]")].map((i) => [i.id, i.value]);
+    const kept = [...island.querySelectorAll<HTMLInputElement>("input[id]:not([type=range])")].map((i) => [i.id, i.value]);
     const wkTop = document.querySelector("#wk")?.scrollTop;
     island.dataset.html = html;
     island.innerHTML = html;
@@ -361,11 +361,15 @@ function quick() {
 <label class="qsel" title="Microfone">${svg(I.mic, 14)}<select id="aud-in">${opts(S.audio?.input)}</select></label>${night}</div>`;
 }
 
+let nightTimer = 0; // intensidade ainda não gravada no Windows (0: nenhuma)
 async function loadQuick() {
-  [S.audio, S.night] = await Promise.all([
+  const [audio, night] = await Promise.all([
     invoke<{ output: AudioDev[]; input: AudioDev[] }>("audio_devices").catch(() => null),
     invoke<{ on: boolean; strength: number }>("night_get").catch(() => null),
   ]);
+  if (nightTimer && night && S.night) night.strength = S.night.strength; // a leitura ainda traz o valor antigo
+  S.audio = audio;
+  S.night = night;
   render();
 }
 
@@ -373,10 +377,19 @@ island.addEventListener("change", (e) => {
   const t = e.target as HTMLInputElement;
   if (t.id === "aud-out" || t.id === "aud-in") invoke("audio_set", { id: t.value }).finally(loadQuick);
   if (t.id === "night-str" && S.night) {
-    S.night.strength = Number(t.value) / 100;
-    invoke("night_set", { strength: S.night.strength }).catch(loadQuick);
+    const strength = (S.night.strength = Number(t.value) / 100);
+    clearTimeout(nightTimer);
+    // Seta segurada muda várias vezes por segundo e cada gravação demora: manda só o último valor.
+    const id = (nightTimer = window.setTimeout(() => {
+      invoke("night_set", { strength })
+        .finally(() => id === nightTimer && (nightTimer = 0))
+        .catch(() => {
+          island.dataset.html = ""; // redesenha mesmo se o HTML antigo já tinha o valor que vai voltar
+          loadQuick();
+        });
+    }, 200));
   }
-  t.blur(); // libera o redesenho da ilha
+  if (t.type !== "range") t.blur(); // libera o redesenho da ilha
 });
 
 // ---------- agentes (Claude) ----------
