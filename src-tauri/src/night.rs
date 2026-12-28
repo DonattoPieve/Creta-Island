@@ -27,18 +27,37 @@ pub fn night_get() -> Result<Night, String> {
     Ok(Night { on: false, strength: 0.5 })
 }
 
-#[tauri::command]
+// (async): a espera da pré-visualização não pode segurar a thread da janela.
+#[tauri::command(async)]
 pub fn night_set(on: Option<bool>, strength: Option<f32>) -> Result<(), String> {
     #[cfg(windows)]
     {
+        use sem_reg::{cloud_store::night_light::NightLight, data_conversion::Strictness};
+        // Uma chamada por vez: ligar/desligar durante a pré-visualização pode travar o recurso do Windows.
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut n = load()?;
+        // Pré-visualização presa (a Creta fechou no meio da espera): sem desligar, todo liga/desliga daria erro.
+        if n.night_preview_active() {
+            n.set_night_preview_active(false);
+            n.write_to_reg().map_err(|e| e.to_string())?;
+            std::thread::sleep(NightLight::REASONABLE_INIT_DELAY);
+            n = load()?;
+        }
         if let Some(on) = on {
             n.set_active(on);
         }
         if let Some(s) = strength {
             n.set_warmth(Some(s.clamp(0.0, 1.0)));
         }
-        n.write_to_reg().map_err(|e| e.to_string())
+        let preview = strength.is_some() && n.active();
+        n.write_to_reg().map_err(|e| e.to_string())?;
+        // Após o login, o Windows ignora mudança só de intensidade até a pré-visualização ligar uma vez.
+        // true: espera também depois de desligar, para um clique logo em seguida não ser ignorado.
+        if preview {
+            NightLight::init_with_strictness(NightLight::REASONABLE_INIT_DELAY, true, Strictness::Lenient).map_err(|e| e.to_string())?;
+        }
+        Ok(())
     }
     #[cfg(not(windows))]
     {
@@ -58,6 +77,12 @@ mod tests {
     impl Drop for Restore {
         fn drop(&mut self) {
             let mut n = load().unwrap();
+            if n.night_preview_active() {
+                n.set_night_preview_active(false); // ligada, ela impede restaurar o liga/desliga
+                println!("desligar pré-visualização: {:?}", n.write_to_reg().map_err(|e| e.to_string()));
+                sleep(Duration::from_secs(1));
+                n = load().unwrap();
+            }
             n.set_active(self.0);
             n.set_night_color_temp(self.1);
             println!("restaurar: {:?}", n.write_to_reg().map_err(|e| e.to_string()));
@@ -79,12 +104,25 @@ mod tests {
             night_set(Some(!before.0), None).unwrap();
             sleep(Duration::from_secs(3)); // tempo para o Windows aplicar (ou desfazer)
             assert_eq!(show("on trocado").0, !before.0);
+            night_set(Some(true), None).unwrap(); // a intensidade só aparece na tela com a luz ligada
+            sleep(Duration::from_secs(3));
             for s in [0.8, 0.2] {
                 night_set(None, Some(s)).unwrap();
                 sleep(Duration::from_secs(3));
-                show("strength trocada");
+                assert!(show("strength trocada").0);
+                assert!(!load().unwrap().night_preview_active());
                 assert!((night_get().unwrap().strength - s).abs() < 0.01);
             }
+            // Pré-visualização presa ligada: desligar a luz tem que funcionar mesmo assim.
+            let mut n = load().unwrap();
+            n.set_night_preview_active(true);
+            n.write_to_reg().unwrap();
+            sleep(Duration::from_secs(1));
+            assert!(load().unwrap().night_preview_active());
+            night_set(Some(false), None).unwrap();
+            sleep(Duration::from_secs(3));
+            assert!(!show("pré-visualização presa").0);
+            assert!(!load().unwrap().night_preview_active());
         }
         sleep(Duration::from_secs(3));
         assert_eq!(show("restaurado"), before);
