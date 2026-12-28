@@ -1,19 +1,58 @@
 // Histórico da área de transferência: avisa a interface quando um texto novo é copiado.
 use std::ptr::null_mut;
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use tauri::{AppHandle, Emitter};
+use windows_sys::w;
 use windows_sys::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber, IsClipboardFormatAvailable,
-    OpenClipboard, SetClipboardData,
+    OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
 };
-use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE};
 
 const CF_UNICODETEXT: u32 = 13;
+
+/// Gerenciadores de senha marcam a cópia como "não guardar"; sem respeitar isso, a senha ficaria no histórico.
+/// Chamar com a área de transferência já aberta, para valer para a mesma cópia que será lida.
+unsafe fn is_private() -> bool {
+    static FORMATS: OnceLock<[u32; 3]> = OnceLock::new();
+    let [exclude, ignore, can_include] = *FORMATS.get_or_init(|| unsafe {
+        [
+            RegisterClipboardFormatW(w!("ExcludeClipboardContentFromMonitorProcessing")),
+            RegisterClipboardFormatW(w!("Clipboard Viewer Ignore")),
+            RegisterClipboardFormatW(w!("CanIncludeInClipboardHistory")),
+        ]
+    });
+    unsafe {
+        if IsClipboardFormatAvailable(exclude) != 0 || IsClipboardFormatAvailable(ignore) != 0 {
+            return true;
+        }
+        if IsClipboardFormatAvailable(can_include) == 0 {
+            return false;
+        }
+        // Na dúvida (valor ilegível ou curto), não guarda.
+        let h = GetClipboardData(can_include);
+        if h.is_null() || GlobalSize(h) < 4 {
+            return true;
+        }
+        let p = GlobalLock(h) as *const u32;
+        if p.is_null() {
+            return true;
+        }
+        let v = *p;
+        GlobalUnlock(h);
+        v == 0
+    }
+}
 
 fn read() -> Option<String> {
     unsafe {
         if IsClipboardFormatAvailable(CF_UNICODETEXT) == 0 || OpenClipboard(null_mut()) == 0 {
+            return None;
+        }
+        if is_private() {
+            CloseClipboard();
             return None;
         }
         let mut out = None;
@@ -73,4 +112,66 @@ pub fn start(app: AppHandle) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::c_void;
+    use windows_sys::Win32::System::DataExchange::CountClipboardFormats;
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn CreateWindowStationW(name: *const u16, flags: u32, access: u32, sa: *const c_void) -> *mut c_void;
+        fn SetProcessWindowStation(h: *mut c_void) -> i32;
+        fn GetProcessWindowStation() -> *mut c_void;
+    }
+
+    /// Cada window station tem a sua área de transferência: o teste nunca toca na do usuário.
+    /// Não volta para a original de propósito, para nenhuma escrita escapar se o teste falhar no meio.
+    fn isolate() {
+        unsafe {
+            let real = GetProcessWindowStation();
+            let h = CreateWindowStationW(std::ptr::null(), 0, 0x37F, std::ptr::null()); // WINSTA_ALL_ACCESS
+            assert!(!h.is_null() && h != real, "sem window station própria");
+            assert!(SetProcessWindowStation(h) != 0 && GetProcessWindowStation() == h, "não isolou");
+        }
+    }
+
+    /// Copia "x" e, na mesma cópia, a marca.
+    fn copy(mark: Option<(*const u16, &[u8])>) {
+        assert!(clip_set("x".into()));
+        let Some((name, data)) = mark else { return };
+        unsafe {
+            let h = GlobalAlloc(GMEM_MOVEABLE, data.len());
+            std::ptr::copy_nonoverlapping(data.as_ptr(), GlobalLock(h) as *mut u8, data.len());
+            GlobalUnlock(h);
+            assert_ne!(OpenClipboard(null_mut()), 0);
+            let ok = !SetClipboardData(RegisterClipboardFormatW(name), h).is_null();
+            CloseClipboard();
+            assert!(ok && CountClipboardFormats() >= 2);
+        }
+    }
+
+    #[test]
+    fn copia_marcada_como_privada_nao_e_lida() {
+        isolate();
+        let can = w!("CanIncludeInClipboardHistory");
+        let casos: [(&str, *const u16, &[u8], bool); 6] = [
+            ("Exclude", w!("ExcludeClipboardContentFromMonitorProcessing"), &[0], false),
+            ("Ignore", w!("Clipboard Viewer Ignore"), &[0], false),
+            ("CanInclude = 1", can, &[1, 0, 0, 0], true),
+            ("CanInclude = 0", can, &[0, 0, 0, 0], false),
+            ("CanInclude curto", can, &[1, 0], false),
+            ("CanInclude = 256", can, &[0, 1, 0, 0], true), // lê os 4 bytes, não só o primeiro
+        ];
+        for (nome, marca, dados, lido) in casos {
+            copy(Some((marca, dados)));
+            assert_eq!(read().is_some(), lido, "{nome}");
+            // Sem janela dona, o Windows deixa abrir de novo; só o fechar acusa que ficou aberta.
+            assert_eq!(unsafe { CloseClipboard() }, 0, "área ficou aberta depois de {nome}");
+            copy(None);
+            assert_eq!(read().as_deref(), Some("x"), "texto comum depois de {nome}");
+        }
+    }
 }
