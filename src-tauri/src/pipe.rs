@@ -9,10 +9,12 @@ use std::time::Duration;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
-use windows_sys::Win32::Storage::FileSystem::{FlushFileBuffers, ReadFile, WriteFile, PIPE_ACCESS_DUPLEX};
+use windows_sys::Win32::Storage::FileSystem::{
+    FlushFileBuffers, ReadFile, WriteFile, FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX,
+};
 use windows_sys::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PeekNamedPipe, PIPE_READMODE_BYTE, PIPE_TYPE_BYTE,
-    PIPE_UNLIMITED_INSTANCES, PIPE_WAIT,
+    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PeekNamedPipe, PIPE_READMODE_BYTE,
+    PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT,
 };
 
 const TIMEOUT_S: u64 = 120;
@@ -39,12 +41,14 @@ unsafe impl Send for H {}
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
         let name: Vec<u16> = pipe_name().encode_utf16().chain([0]).collect();
+        // Só na primeira instância: falha se outro programa já criou um pipe com o nosso nome.
+        let mut first = FILE_FLAG_FIRST_PIPE_INSTANCE;
         loop {
             let h = unsafe {
                 CreateNamedPipeW(
                     name.as_ptr(),
-                    PIPE_ACCESS_DUPLEX,
-                    PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT,
+                    PIPE_ACCESS_DUPLEX | first,
+                    PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
                     PIPE_UNLIMITED_INSTANCES,
                     65536,
                     65536,
@@ -56,6 +60,7 @@ pub fn start(app: AppHandle) {
                 std::thread::sleep(Duration::from_secs(2));
                 continue;
             }
+            first = 0;
             // Retorna 0 também quando o cliente já estava conectado; nos dois casos seguimos.
             unsafe { ConnectNamedPipe(h, null_mut()) };
             let (app, h) = (app.clone(), H(h));

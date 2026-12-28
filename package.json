@@ -7,6 +7,7 @@
     "dev": "node scripts/hook.mjs && vite",
     "build": "node scripts/hook.mjs release && tsc && vite build",
     "preview": "vite preview",
+    "prints": "vite build && node tests/prints.mjs",
     "tauri": "tauri",
     "instalar": "node scripts/instalar.mjs"
   },
@@ -16,7 +17,8 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
-    "vite": "^8.0.16",
-    "typescript": "~6.0.3"
+    "playwright-core": "^1.66.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.16"
   }
 }

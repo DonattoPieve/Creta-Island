@@ -10,5 +10,7 @@ run("npm run tauri build");
 const dir = "src-tauri\\target\\release\\bundle\\nsis";
 const setup = readdirSync(dir).find((f) => f.endsWith("-setup.exe"));
 run(`"${dir}\\${setup}" /S`); // /S = instala em silêncio
-run(`start "" "%LOCALAPPDATA%\\Creta\\creta.exe"`);
+// via explorer: filha do app do Claude (MSIX), a Creta herdaria um HKCU isolado e a luz noturna não funcionaria.
+// `start` fica porque o explorer sai com código 1 mesmo dando certo.
+run(`start "" explorer.exe "%LOCALAPPDATA%\\Creta\\creta.exe"`);
 console.log("Creta instalada e aberta.");

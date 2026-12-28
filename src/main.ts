@@ -356,7 +356,7 @@ function quick() {
   const n = S.night;
   const night = n
     ? `<button class="qbtn${n.on ? " on" : ""}" data-a="night:toggle">${svg(I.moon, 14)}Luz noturna</button><input id="night-str" class="qrange" type="range" min="0" max="100" value="${Math.round(n.strength * 100)}" title="Intensidade"${n.on ? "" : " disabled"}>`
-    : '<span class="muted xs">Luz noturna: ligue uma vez nas Configurações do Windows para aparecer aqui</span>';
+    : '<span class="muted xs">Luz noturna: ligue uma vez no Windows</span>';
   return `<div class="qrow"><label class="qsel" title="Saída de som">${svg(I.sound, 14)}<select id="aud-out">${opts(S.audio?.output)}</select></label>
 <label class="qsel" title="Microfone">${svg(I.mic, 14)}<select id="aud-in">${opts(S.audio?.input)}</select></label>${night}</div>`;
 }
@@ -374,7 +374,7 @@ island.addEventListener("change", (e) => {
   if (t.id === "aud-out" || t.id === "aud-in") invoke("audio_set", { id: t.value }).finally(loadQuick);
   if (t.id === "night-str" && S.night) {
     S.night.strength = Number(t.value) / 100;
-    invoke("night_set", { strength: S.night.strength });
+    invoke("night_set", { strength: S.night.strength }).catch(loadQuick);
   }
   t.blur(); // libera o redesenho da ilha
 });

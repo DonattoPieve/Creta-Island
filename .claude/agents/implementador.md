@@ -1,6 +1,6 @@
 ---
 name: implementador
-description: Escreve ou altera o código da Creta para um pedido. Use primeiro em qualquer funcionalidade ou correção, e de novo quando testador, revisor-design ou validador devolverem problemas.
+description: Escreve ou altera o código da Creta para um pedido. Use primeiro em qualquer funcionalidade ou correção, e de novo quando testador, revisor-windows, revisor-design ou validador devolverem problemas.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 ---

@@ -93,8 +93,9 @@ fn read(
     let artist = props.Artist()?.to_string();
 
     let tl = s.GetTimelineProperties()?;
-    let duration = tl.EndTime()?.Duration as f64 / 1e7;
-    let mut position = tl.Position()?.Duration as f64 / 1e7;
+    let start = tl.StartTime()?.Duration; // o media_seek soma este início de volta
+    let duration = (tl.EndTime()?.Duration - start).max(0) as f64 / 1e7;
+    let mut position = (tl.Position()?.Duration - start).max(0) as f64 / 1e7;
     let playing = s.GetPlaybackInfo()?.PlaybackStatus()? == Status::Playing;
 
     // O Windows só atualiza a posição em eventos; soma o tempo desde a última atualização.
@@ -133,4 +134,41 @@ fn thumbnail(
     reader.ReadBytes(&mut buf)?;
     let mime = stream.ContentType().map(|m| m.to_string()).unwrap_or_else(|_| "image/png".into());
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(buf)))
+}
+
+// Pula 10 s na sessão atual e volta (mesmo comando de teste do audio.rs). Sem sessão de mídia, só avisa.
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+    use std::{thread::sleep, time::Duration};
+    use windows::Media::Control::{
+        GlobalSystemMediaTransportControlsSessionManager as Manager, GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
+    };
+
+    #[test]
+    #[ignore = "mexe na música aberta"]
+    fn seeks_and_returns() {
+        let mgr = Manager::RequestAsync().unwrap().get().unwrap();
+        let now = || read(&mgr, &mut String::new(), &mut None).ok().flatten().map(|m| (m.position, m.duration, m.playing));
+        let Some((pos, dur, playing)) = now().filter(|m| !m.2 && m.1 > 20.0) else {
+            println!("NÃO TESTADO: precisa de uma música pausada");
+            return;
+        };
+        println!("antes: pos={pos:.3} dur={dur:.3} tocando={playing}");
+        let to = if pos + 10.0 < dur { pos + 10.0 } else { pos - 10.0 };
+        media_seek(to);
+        sleep(Duration::from_secs(2));
+        let after = now();
+        media_seek(pos); // volta antes de qualquer asserção
+        sleep(Duration::from_secs(2));
+        let end = now();
+        println!("pedido: {to:.3}\ndepois: {after:?}\nrestaurado: {end:?}");
+        if end.is_some_and(|m| m.2) {
+            let s = mgr.GetCurrentSession().unwrap();
+            let _ = s.TryPauseAsync().and_then(|op| op.get());
+            println!("começou a tocar; pausei: {:?}", s.GetPlaybackInfo().and_then(|i| i.PlaybackStatus()).map(|p| p == Status::Paused));
+        }
+        assert!((after.unwrap().0 - to).abs() < 1.5);
+        assert!((end.unwrap().0 - pos).abs() < 1.5);
+    }
 }

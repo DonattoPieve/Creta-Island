@@ -20,12 +20,13 @@ O dono do projeto é o Donatto. Responda em português.
 - Checar TS: `npx tsc --noEmit`
 - Checar Rust: `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets`
 - Build web: `npx vite build`
+- Prints das abas (com o Tauri simulado): `npm run prints` → `tests/prints/`
 - Rodar: `npm run tauri dev` (feche a Creta instalada antes: single-instance)
 - Instalar no PC: `npm run instalar` (fecha a Creta, gera o instalador e instala) — só quando o Donatto pedir.
 
 ## Fluxo para qualquer mudança
-Use o comando `/feature <pedido>`. Ele passa pelos 4 subagentes, nesta ordem:
-`implementador` → `testador` → `revisor-design` → `validador`.
+Use o comando `/feature <pedido>`. Ele passa pelos 5 subagentes, nesta ordem:
+`implementador` → `testador` → `revisor-windows` → `revisor-design` → `validador`.
 Se algum reprovar, volte ao `implementador` com o relatório (no máximo 3 voltas) e depois pergunte ao Donatto.
 
 ## Cuidados

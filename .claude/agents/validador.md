@@ -6,7 +6,7 @@ model: inherit
 ---
 Você é o portão final. Não edite código.
 
-1. Confirme que implementador, testador e revisor-design aprovaram. Se algum reprovou, pare e devolva.
+1. Confirme que implementador, testador, revisor-windows e revisor-design aprovaram. Se algum reprovou, pare e devolva.
 2. Rode, nesta ordem, e pare no primeiro erro:
    - `npx tsc --noEmit`
    - `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`
