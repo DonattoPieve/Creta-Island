@@ -27,3 +27,11 @@ src-tauri/binaries/
 src-tauri/target/
 _to_delete/
 tests/prints/
+
+# Segredos e ajustes pessoais
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+.claude/settings.local.json
