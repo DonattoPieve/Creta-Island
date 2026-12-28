@@ -1377,5 +1377,10 @@ setInterval(() => {
   render();
 }, 500);
 render();
+// A ilha também abre sozinha (pedido do Claude, atalho), sem passar por openIsland().
+invoke<boolean>("hook_status").then((h) => {
+  S.hook = h;
+  render();
+});
 syncIcs();
 setInterval(syncIcs, 10 * 60000);

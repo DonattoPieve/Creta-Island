@@ -63,6 +63,13 @@ try {
 
   await fire("claude-request", { id: 1, tool: "Bash", input: { command: "npm test" }, cwd: "C:\\Teste" });
   await shot("30-pedido-claude");
+
+  // Ilha aberta só pelo pedido (sem clique): o estado do hook já tem de estar certo.
+  await page.reload();
+  await page.waitForTimeout(300); // espera os listeners
+  await fire("claude-request", { id: 2, tool: "Bash", input: { command: "echo oi" }, cwd: "C:\\Teste" });
+  await page.waitForTimeout(700);
+  if (!(await page.innerText("body")).includes("Hook instalado")) throw new Error("pedido sem clique não mostrou 'Hook instalado'");
 } finally {
   await browser.close();
 }
